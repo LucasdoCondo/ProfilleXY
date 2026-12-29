@@ -1,0 +1,43 @@
+# Docker ignore file for Profillexy Dashboard
+
+# Dependencies
+node_modules/
+
+# Source maps (if any)
+*.map
+
+# Debug
+.debug/
+
+# SQLite
+*.sqlite
+*.db
+
+# Environment
+.env
+
+# Editor directories
+.vscode/
+.idea/
+
+# Logs
+logs/
+
+# Build artifacts
+/dist
+/.next
+
+# Output of deskpack/wasm etc.
+
+# Git
+.git
+
+# Test results
+.coverage
+.vitest
+
+# Playwright
+.test-results
+
+# Docker
+<albumina>

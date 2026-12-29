@@ -1,0 +1,15 @@
+{
+  "compilerOptions": {
+    "checkJs": true,
+    "allowJs": true,
+    "noImplicitAny": true,
+    "strict": true,
+    "esModuleInterop": true,
+    "module": "ESNext",
+    "target": "ES2022",
+    "forceConsistentCasingInFileNames": true,
+    "strictNullChecks": true,
+    "isolatedModules": true
+  },
+  "include": ["src/**/*.js", "tests/**/*.js", "scripts/**/*.js"]
+}

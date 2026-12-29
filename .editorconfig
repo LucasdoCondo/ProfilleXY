@@ -1,0 +1,20 @@
+# EditorConfig is helpful to maintain the consistent definition and behavior of
+# editor settings skipped by version-control systems and text editors or IDEs.
+# http://editorconfig.org/
+
+# Top-most EditorConfig file
+root = true
+
+[*]
+charset = utf-8
+indent_style = space
+indent_size = 2
+end_of_line = lf
+insert_final_newline = true
+trim_trailing_whitespace = true
+
+[*.js]
+editor.defaultTrim ignoreLine = false
+
+[*.json]
+editor.defaultIndent = true

@@ -1,0 +1,52 @@
+# Dependencies
+node_modules/
+
+# Environment variables
+.env
+
+# SQLite database
+*.sqlite
+*.db
+
+# OS
+.DS_Store
+Thumbs.db
+
+# Production
+/dist
+/build
+/.next
+
+# Logs
+logs/
+*.log
+
+# Runtime output
+*.tgz
+*.pax
+
+# Docker
+.dockerinit
+
+# Editor directories and files
+.vscode/
+*.code-workspace
+
+# Backup files
+*.bak
+*.backup
+
+# TypeScript
+*.tsbuildinfo
+
+# Check JS
+.hwc
+
+# Supertest
+.coverage
+
+# Vitest
+.vitest
+
+# Environment examples (but not the actual .env)
+!.env.example
