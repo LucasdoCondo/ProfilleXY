@@ -1,0 +1,38 @@
+%% D-05 Coleta de métricas (A1): agenda, lock, chamada do adapter, tratamento de limite de taxa, retry e gravação idempotente
+flowchart TD
+    %% Nó: Agendamento
+    N1[Agendador de Tarefas] -->|trigger a cada 6h| N2[Lock Distribuído (Redis/DB)]
+    N2 -->|lock adquirido| N3[Verificar chave única: rede+data+métrica]
+    N3 -->|já existe| N4[Pular execução (idempotente)]
+    N3 -->|nova execução| N5[Chamar Adapter]
+    
+    %% Nó: Chamada do Adaptador
+    N5 -->|chamar adapter rede| N6[Adapter: coletarMetricas(periodo)]
+    
+    %% Tratamento de limite de taxa
+    N6 -->|sucesso parcial| N7[Tratar 429 (rate limit)]
+    N7 -->|backoff exponencial| N8[Retry: 1s, 2s, 4s, 8s, max 3 tentativas]
+    N7 -->|outro erro| N9[Registrar erro]
+    
+    %% Nó: Sucesso
+    N6 -->|dados coletados| N10[Validar chave única: rede+data+métrica]
+    N10 -->|já existe (idempotente)| N4[Pular gravação]
+    N10 -->|nova gravação| N11[INSERT INTO metrica_rede]
+    
+    %% Nó: Registro de execução
+    N11 --> N12[Registrar execução: sucesso, erro, qtd_registros]
+    N12 --> N1[Liberar lock]
+    N1 -->|próma rodada| N1
+    
+    %% Estilo
+    classDef agendador fill:#e3f2fd,stroke:#1976c2,stroke-width:2px;
+    classDef lock fill:#f3e5f5,stroke:#7b1fa2,stroke-width:2px;
+    classDef adapter fill:#e8f5e9,rgba(76,175,80,0.3),stroke:#388e3c,stroke-width:2px;
+    classDef retry fill:#fff3e0,rgba(255,152,0,0.3),stroke:#fb8c00,stroke-width:2px;
+    classDef registro fill:#e0f2f1,rgba(0,150,136,0.3),stroke:#009688,stroke-width:2px;
+    
+    class N1 agendador;
+    class N2 lock;
+    class N5 adapter;
+    class N7 retry;
+    class N12 registro;

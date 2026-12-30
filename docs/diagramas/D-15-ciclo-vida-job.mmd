@@ -1,0 +1,36 @@
+%% D-15 Ciclo de vida de um job: agendado, em execução, sucesso, falha, retry com backoff, falha definitiva e alerta
+flowchart TD
+    %% Nó: Agendamento
+    N1[Scheduler Interno] -->|trigger configurado| N2[Verificar Lock (evitar execução simultânea)]
+    N2 -->|lock adquirido| N3[Executar Job]
+    
+    %% Caminho de sucesso
+    N3 -->|sucesso| N4[Atualizar status: "sucesso"]
+    N4 --> N5[Registrar em agent_runs: início, fim, status=sucesso, qtd_processada]
+    N5 --> N1[Liberar lock, aguardar próxima rodada]
+    
+    %% Caminho: Falha com retry
+    N3 -->|falha| N6[Verificar retry count < teto máximo]
+    N6 -->|sim| N7[Backoff Exponencial: 1s, 2s, 4s, 8s, 16s (máx 5 tentativas)]
+    N7 -->|tentativa| N3[Executar Job novamente]
+    N6 -->|não (máximo tentativas atingido)| N10[Atualizar status: "falha definitiva"]
+    N10 --> N8[Registrar em agent_runs: status=falha definitiva, erro sanitizado]
+    N8 --> N1[Liberar lock]
+    
+    %% Caminho: Kill switch
+    N2 -->|kill switch ativado| N11[Pausar Job]
+    N11 --> N12[Status: "pausado" em agent_runs]
+    N12 --> N1[Liberar lock (sem reiniciar)]
+    
+    %% Estilo
+    classDef scheduler fill:#e3f2fd,stroke:#1976c2,stroke-width:2px;
+    classDef lock fill:#f3e5f5,stroke:#7b1fa2,stroke-width:2px;
+    classDef job fill:#e8f5e9,rgba(76,175,80,0.3),stroke:#388e3c,stroke-width:2px;
+    classDef retry fill:#fff3e0,rgba(255,152,0,0.3),stroke:#fb8c00,stroke-width:2px;
+    classDef kill fill:#ffe0e0,rgba(229,57,53,0.3),stroke:#e53935,stroke-width:2px;
+    
+    class N1 scheduler;
+    class N2 lock;
+    class N3 job;
+    class N6 retry;
+    class N11 kill;

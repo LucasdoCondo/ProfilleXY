@@ -1,0 +1,40 @@
+%% D-03 Sessão e autorização: fluxo de cada requisição, do cookie à verificação do papel, com os casos de erro (401 e 403)
+flowchart TD
+    %% Fluxo normal
+    subgraph Normal ["Fluxo Normal de Requisição"]
+        direction TB
+        C1[Requisição HTTP] -->|cookie de sessão| C2[Middleware de Auth]
+        C2 -->|validar cookie| C3[Usuário autenticado]
+        C3 -->|verificar papel| C4[Acesso Concedido]
+        C4 -->|procesar requisição| Fim[Normal]
+    end
+    
+    %% Caso 401 - Sessão expirada ou inexistente
+    subgraph Erro401 ["Caso: 401 - Sessão Expirada/Inexistente"]
+        direction TB
+        E1[Requisição HTTP] -->|sem cookie ou expirado| E2[Middleware de Auth]
+        E2 -->|não autenticado| E3[Redirect /auth/login]
+        E3 -->|página de login| Fim401
+    end
+    
+    %% Caso 403 - Papel insuficiente
+    subgraph Erro403 ["Caso: 403 - Papel Insuficiente"]
+        direction TB
+        E4[Requisição HTTP] -->|cookie válido| E5[Middleware de Auth]
+        E5 -->|verificar papel| E6[papel não tem permissão]
+        E6 -->|erro 403| E7[página com mensagem: "Permissão insuficiente"]
+        E7 -->|erro registrado| Fim403
+    end
+    
+    %% Conexão entre diagramas
+    Normal -->|se houver erro| Erro401
+    Normal -->|se houver erro| Erro403
+    
+    %% Estilo
+    classDef normal fill:#e8f5e9,stroke:#388e3c,stroke-width:2px;
+    classDef erro fill:#ffebee,rgba(220,53,69,0.3),stroke:#ef5350,stroke-width:2px;
+    classDef middleware fill:#fff3e0,rgba(255,152,0,0.3),stroke:#fb8c00,stroke-width:2px;
+    
+    class Normal normal;
+    class Erro401,Erro403 erro;
+    class Middleware middleware;

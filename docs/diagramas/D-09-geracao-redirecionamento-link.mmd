@@ -1,0 +1,45 @@
+%% D-09 Geração e redirecionamento de link rastreado: validação de destino, registro assíncrono do clique e resposta 302
+sequenceDiagram
+    participant U as Usuário
+    participant B as Navegador
+    participant S as Servidor (Fastify)
+    participant DB as Banco de Dados
+    participant L as Link Afiliado
+    
+    %% Etapa 1: Acessar /r/:codigo
+    U->>B: Navegar para https://seu-dominio/r/ABC123
+    B->>S: GET /r/ABC123
+    
+    %% Etapa 2: Buscar link no banco
+    S->>DB: SELECT * FROM link_afiliado WHERE codigo_curto='ABC123' AND status='ativo'
+    DB->>S: link encontrado (ou não)
+    
+    alt link não encontrado
+        S->>B: 404 + {"success":false, "error":"Link não encontrado"}
+    else link encontrado
+        %% Validação de domínio (prevenção open redirect)
+        %% Etapa 3: Validar domínio de destino
+        S->>S: validar_dominio(link.url_utm_prefix)
+        alt domínio na lista permitida
+            S->>S: registrar clique assíncrono
+            %% Chamada assíncrona não bloqueia redirecionamento
+            S->>DB: INSERT INTO clique (link_afiliado_id, rede, post_id, utm_params, ip_hash, user_agent_hash, referrer, sub_id, status='registrado')
+            %% A inserção é assíncrona via background job/fila, mas o redirecionamento acontece imediatamente
+        S->>B: Redirect 302 para link_afiliado.url_utm_prefix
+        %% Registrar clique em background (não bloqueia)
+        note right of S: INSERT INTO clique é assíncrono (fire-and-forget ou fila)
+        S->>B: Usuário segue redirecionamento sem atraso
+        B->>U: Redirecionamento 302 para URL de afiliado
+        %% Após redirecionamento, em background:
+        %% O clique é registrado no banco
+        S->>DB: (async) INSERT INTO clique ...
+        S->>S: atualizar contagem de cliques do link
+        %% Atribuição: verificar se há sub-ID e associar venda
+        %% Se venda tiver sub-ID correspondente: atribuição "confirmada"
+        %% Se venda sem sub-ID: conciliação por janela+título, atribuição "estimada"
+        else domínio não na lista permitida
+            S->>B: 403 + {"success":false, "error":"Redirecionamento bloqueado: domínio não permitido"}
+            %% Registrar tentativa de open redirect
+            S->>S: logar tentativa de open redirect com IP hash
+        end
+    end

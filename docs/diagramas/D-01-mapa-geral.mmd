@@ -1,0 +1,92 @@
+%% D-01 Mapa geral do dashboard: todas as telas, navegação entre elas e ações principais
+%% IDs das funcionalidades: F-DASHBOARD-01 a F-DASHBOARD-12, F-REDES-01 a F-REDES-10, etc.
+flowchart TD
+    %% Nodes principal
+    subgraph Dashboard ["Dashboard Profillexy"]
+        D1[F-DASHBOARD-01: Tela inicial KPIs]
+        D2[F-DASHBOARD-02: Redes sociais]
+        D3[F-DASHBOARD-03: Tráfego orgânico]
+        D4[F-DASHBOARD-04: Afiliados]
+        D5[F-DASHBOARD-05: Links e campanhas]
+        D6[F-DASHBOARD-06: Financeiro]
+        D7[F-DASHBOARD-07: Importações]
+        D8[F-DASHBOARD-08: Configurações]
+        D9[F-DASHBOARD-09: Estados loading/vazio/erro]
+        D10[F-DASHBOARD-10: Responsividade]
+        D11[F-DASHBOARD-11: Acessibilidade WCAG AA]
+        D12[F-DASHBOARD-12: CSP/XSS proteção]
+    end
+    
+    %% Nodes laterais/auxiliares
+    subgraph Sidebar ["Barra lateral / Menu"]
+        S1[F-REDES-01: Conectar conta]
+        S2[F-REDES-02: Desconectar]
+        S3[F-REDES-03: Renovar token]
+        S4[F-REDES-04: Métricas período]
+        S5[F-REDES-05: Publicações]
+        S6[F-REDES-06: Status conexão]
+        S7[F-ATRIBUIDO-01: Ver vendas]
+        S5[F-ATRIBUIDO-02: Nível confiança]
+        S5[F-ATRIBUIDO-03: Vendas sem atribuição]
+    end
+    
+    %% Nodes de ação
+    subgraph Acao ["Ações Principais"]
+        A1[F-AUTH-01: Login Google OAuth]
+        A2[F-AUTH-05: Logout]
+        A3[F-CONFIGURACOES-01: Custos recorrentes]
+        A4[F-CONFIGURACOES-02: Regra alocação custos]
+        A5[F-CONFIGURACOES-04: Kill switch agentes]
+        A6[F-CONFIGURACOES-05: Domínios permitidos]
+        A7[F-LINKS-01: Gerar link]
+        A8[F-LINKS-02: Redirecionar /r/:codigo]
+        A9[F-ALERTAS-01: Criar regra]
+        A10[F-ALERTAS-02: Editar regra]
+        A11[F-ALERTAS-03: Desativar regra]
+        A12[F-OPERACAO-01: Backup]
+        A13[F-OPERACAO-03: Healthcheck]
+        A14[F-OPERACAO-04: Status agentes]
+    end
+    
+    %% Nodes de relatório
+    subgraph Relatorio ["Relatórios"]
+        R1[F-RELATORIOS-01: Exportar CSV]
+        R2[F-RELATORIOS-02: Relatório mensal]
+        R3[F-QUALIDADE-01: Cobertura de testes]
+    end
+    
+    %% Edges - Navegação principal
+    Dashboard -->| navega para | Sidebar
+    Sidebar -->| seleciona | Dashboard
+    
+    %% Edges - Ações do usuário
+    A1 -->| autentica | Dashboard
+    Dashboard -->| sessão ativa | A2
+    Dashboard -->| usuário logado | A3
+    Dashboard -->| usuário logado | A4
+    Dashboard -->| usuário owner | A5
+    Dashboard -->| usuário owner | A6
+    Dashboard -->| clica em gerar | A7
+    A7 -->| link gerado | A8
+    A8 -->| redireciona 302 | Usuário
+    A9 -->| regra criada | Dashboard
+    A10 -->| regra editada | Dashboard
+    A11 -->| regra desativada | Dashboard
+    A12 -->| backup gerado | Operacao
+    A13 -->| status healthcheck | Operacao
+    A14 -->| status agentes | Operacao
+    
+    %% Edges - Relatórios
+    Dashboard -->| clica em exportar | Relatorio
+    Relatorio -->| abre CSV/JSON | Usuário
+    
+    %% Estilo
+    classDef main fill:#e3f2fd,stroke:#1976c2,stroke-width:2px;
+    classDef config fill:#f3e5f5,stroke:#7b1fa2,stroke-width:2px;
+   Def classDef acao fill:#e8f5e9,rgba(76,175,80,0.3),stroke:#388e3c,stroke-width:2px;
+    classDef relatorio fill:#fff3e0,rgba(255,152,0,0.3),stroke:#fb8c00,stroke-width:2px;
+    
+    class Dashboard main;
+    class Sidebar sidebar;
+    class Acao acao;
+    class Relatorio relatorio;

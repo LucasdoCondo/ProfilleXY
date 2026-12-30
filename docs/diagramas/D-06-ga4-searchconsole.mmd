@@ -1,0 +1,37 @@
+%% D-06 Coleta GA4 e Search Console (A2)
+sequenceDiagram
+    participant U as Usuário/Admin
+    participant B as Navegador/CLI
+    participant S as Servidor (Fastify)
+    participant G as Google OAuth
+    participant GA as Google Analytics API
+    participant SC as Google Search Console API
+    participant DB as Banco de Dados
+    
+    %% Pré-requisito: OAuth já configurado (F-AUTH-01)
+    %% O usuário já conectou a conta Google anteriormente
+    
+    %% GA4 Collection
+    %% GA4
+    U->>S: Selecionar propriedade GA4 no dashboard
+    S->>G: OAuth já configurado (tokens guardados em conta_conectada)
+    G->>S: access_token válido
+    S->>GA: GET /v2/reports request com ids=channel==MINE, startDate, endDate, metrics, dimensions
+    GA->>S: resposta JSON com sessões, usuários, novasSessões, sourceMedium, keyword, device
+    S->>DB: INSERT INTO metrica_rede (rede_social_id, data, alcance, impressoes, visualizacoes, engajamento, cliques, seguidores, origem='api')
+    
+    %% Search Console Collection
+    U->>S: Selecionar propriedade Search Console no dashboard
+    S->>G: OAuth mesmo token (mesma conta)
+    G->>S: access_token válido
+    S->>SC: GET /searchanalytics/request combite startDate, endDate, dimensions, properties
+    SC->>S: resposta JSON com cliques, impressões, CTR, posicaoMedia, pais, dispositivo
+    S->>DB: INSERT INTO metrica_rede (rede_social_id, data, alcance, impressoes, visualizacoes, engajamento, cliques, seguidores, origem='api')
+    
+    %% Agendamento/Refresh
+    S->>S: verificar refresh_token se expiry se aproximando
+    S->>G: POST /token refresh se necessário
+    
+    %% Status
+    S->>B: Dashboard atualizado com métricas GA4 e Search Console
+    B->>U: "Métricas atualizadas com sucesso"

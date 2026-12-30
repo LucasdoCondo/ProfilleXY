@@ -1,0 +1,45 @@
+%% D-16 Importação de dados de terceiros e alertas com decisão de bloqueio por erro crítico
+flowchart TD
+    %% Nó: Upload/Inicio de Importação
+    N1[Upload de Arquivo / Início de Importação] --> N2[Validar Formato (CSV/XLSX)]
+    N2 -->|válido| N3[Parsear e Validar Linhas com Zod]
+    N2 -->|inválido| N10[Retornar Erros de Formato]
+    
+    %% Processar linhas válidas
+    N3 -->|linhas válidas| N3b[Detectar Duplicidades por ID Externo]
+    N3 -->|linhas inválidas| N9[Coletar Erros de Validação]
+    
+    %% Detectar duplicidades
+    N3b -->|duplicidades encontradas| N4[Apresentar Prévia com Erros]
+    N3b -->|nenhuma duplicidade| N5[Confirmar Importação]
+    
+    %% Etapa de decisão crítica
+    N4 -->|usuário confirma| N5[Confirmar Importação]
+    N4 -->|usuário cancela| N11[Cancelar Importação]
+    
+    %% Confirmar importação
+    N5 -->|importar| N6[INSERT INTO tabelas (venda, clique, metrica_rede, etc.)]
+    N6 --> N7[Atualizar Status das Vendas (A3)]
+    N6 --> N8[Gerar Métricas (A1)]
+    
+    %% Verificar erros críticos durante importação
+    alt erros críticos durante importação
+        N6 -->|erro crítico| N11[Bloquear Importação]
+        N11 --> N12[Registrar Alerta Crítico A7]
+        N12 --> N13[Notificar Admin]
+        N13 --> Fim[Intervenção Humana Necessária]
+    else sem erros críticos
+        N6 -->|sucesso| N8[Atualizar Estatísticas]
+        N8 --> Fim[Importação Concluída]
+    end
+    
+    %% Estilo
+    classDef nodo fill:#e3f2fd,stroke:#1976c2,stroke-width:2px;
+    classDef decisao fill:#f3e5f5,stroke:#7b1fa2,stroke-width:2px;
+    classDef processo fill:#e8f5e9,rgba(76,175,80,0.3),stroke:#388e3c,stroke-width:2px;
+    classDef erro fill:#ffebee,rgba(220,53,69,0.3),stroke:#ef5350,stroke-width:2px;
+    classDef resultado fill:#e0f2f1,rgba(0,150,136,0.3),stroke:#009688,stroke-width:2px;
+    
+    class N1,N2,N3,N3b,N4,N5,N6,N8,N11,N12,N13 processo;
+    class N10,N9 erro;
+    class N4,N8 resultado;

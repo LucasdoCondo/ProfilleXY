@@ -1,0 +1,49 @@
+%% D-13 Alertas (A7): avaliação de regras, anti-duplicidade e notificação
+flowchart TD
+    %% Nó: Receber métricas atuais
+    N1[Receber Métricas Atuais do Sistema] --> N2[Aplicar Regras Configuradas]
+    
+    %% Loop por cada regra ativa
+    N2 -->|para cada regra ativa| N3[Verificar Condição]
+    
+    %% Verificar condição (acima/abaixo/igual/diferente)
+    N3 -->|condição 'acima'| N4[Comparar: métrica_atual > limite]
+    N3 -->|condição 'abaixo'| N5[Comparar: métrica_atual < limite]
+    N3 -->|condição 'igual'| N6[Comparar: métrica_atual = limite]
+    N3 -->|condição 'diferente'| N7[Comparar: métrica_atual ≠ limite]
+    
+    %% Resultado da comparação
+    N4 -->|verdadeira| N8[Gerar Alerta Canditato]
+    N4-->|falsa| N9[Não fazer nada]
+    
+    N5 -->|verdadeira| N8[Gerar Alerta Canditato]
+    N5-->|falsa| N9[Não fazer nada]
+    
+    N6 -->|verdadeira| N8[Gerar Alerta Canditato]
+    N6-->|falsa| N9[Não fazer nada]
+    
+    N7 -->|verdadeira| N8[Gerar Alerta Canditato]
+    N7-->|falsa| N9[Não fazer nada]
+    
+    %% Anti-duplicidade: verificar último disparo
+    N8 -->|verificar último disparo| N9[Verificar Último Disparo]
+    N9 -->|há menos de 24h mesma condição| N10[Descartar Alerta (anti-duplicidade)]
+    N9 -->|há mais de 24h ou condição diferente| N11[Proceder com Alerta]
+    
+    %% Gerar alerta
+    N11[Proceder com Alerta] --> N12[Gerar Registro de Alerta]
+    N12 --> N13[Enviar Notificação In-App]
+    N13 --> N14[Enviar E-mail (se configurado)]
+    N14 --> N15[Atualizar Histórico de Disparos]
+    N15 --> Fim[Fim]
+    
+    %% Estilo
+    classDef nodo fill:#e3f2fd,stroke:#1976c2,stroke-width:2px;
+    classDef decisao fill:#f3e5f5,stroke:#7b1fa2,stroke-width:2px;
+    classDef acao fill:#e8f5e9,rgba(76,175,80,0.3),stroke:#388e3c,stroke-width:2px;
+    classDef resultado fill:#e0f2f1,rgba(0,150,136,0.3),stroke:#009688,stroke-width:2px;
+    
+    class N1,N2,N3,N4,N5,N6,N7,N8,N9,N10,N11,N12,N13,N14,N15 nodo;
+    class N9,N10 decisao;
+    class N12,N13,N14 acao;
+    class Fim resultado;

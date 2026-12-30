@@ -1,0 +1,46 @@
+%% D-11 Ledger financeiro e cálculo de lucro por rede e por afiliado (A6)
+flowchart TD
+    %% Entrada: Lançamentos financeiros
+    N1[Lançamentos Financeiros] -->|tipo=receita/comissão| N2[Acumular Receita]
+    N1 -->|tipo=custo| N3[Acumular Custos]
+    N1 -->|tipo=estorno| N4[Processar Estorno]
+    
+    %% Cálculo de lucro por rede social
+    N2 -->|agrupar por rede_origem| N5[Lucro Bruto por Rede]
+    N3 -->|agrupar por rede_origem| N6[Custos Totais por Rede]
+    N5 -->|subtrair| N12[Lucro Líquido por Rede]
+    
+    %% Cálculo de lucro por tipo de afiliado
+    N2 -->|agrupar por tipo_afiliado| N7[Lucro por Tipo de Afiliado]
+    N3 -->|agrupar por tipo_afiliado| N13[Custos por Tipo de Afiliado]
+    N7 -->|subtrair| N14[Lucro Líquido por Tipo de Afiliado]
+    
+    %% Indicadores derivados
+    N12 --> N13[EPC: Σ(comissão)/Σ(cliques)]
+    N12 --> N13[Taxa de Conversão: (vendidas/cliques)*100]
+    N12 --> N13[Ticket Médio: Σ(valor_bruto)/vendas]
+    N12 --> N13[ROI: (lucro/custo)*100]
+    N12 --> N13[Custo por Venda: custos/vendas]
+    
+    %% Fluxo de caixa
+    N2 -->|entradas| N15[Fluxo de Caixa Entradas]
+    N3 -->|saídas| N16[Fluxo de Caixa Saídas]
+    N15 --> N17[Projeção 30 dias]
+    N16 --> N18[Projeção 60 dias]
+    N17 --> N19[Projeção 90 dias]
+    
+    %% Conciliação mensal
+    N12 --> N20[Conciliação Mensal: importado vs ledger]
+    N20 -->|diferenças identificadas| N21[Relatório de Conciliação]
+    
+    %% Estilo
+    classDef entrada fill:#e3f2fd,stroke:#1976c2,stroke-width:2px;
+    classDef calculo fill:#e8f5e9,rgba(76,175,80,0.3),stroke:#388e3c,stroke-width:2px;
+    classDef saida fill:#fff3e0,rgba(255,152,0,0.3),stroke:#fb8c00,stroke-width:2px;
+    classDef projecao fill:#f0f0f0,stroke:#757575,stroke-dasharray: 5 5;
+    
+    class N1,N2,N3,N4 entrada;
+    class N5,N7,N12,N14 calculo;
+    class N12,N14 saída;
+    class N15,N16,N17,N18,N19 projecao;
+    class N20,N21 relatorio;

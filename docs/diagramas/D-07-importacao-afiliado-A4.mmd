@@ -1,0 +1,44 @@
+%% D-07 Importação de relatório de afiliado (A4): upload, validação, prévia, detecção de duplicidade e confirmação
+sequenceDiagram
+    participant U as Usuário (Owner/Editor)
+    participant B as Navegador
+    participant S as Servidor (Fastify)
+    participant FS as Sistema de Arquivos
+    participant DB as Banco de Dados
+    participant Z as Validador Zod
+    
+    %% Etapa 1: Upload do arquivo
+    U->>B: Selecionar arquivo CSV/XLSX e clicar em "Importar"
+    B->>S: POST /afiliados/importar multipart/form-data (arquivo)
+    
+    %% Etapa 2: Salvar arquivo temporário
+    S->>FS: salvar arquivo temporário
+    FS->>S: retorno: {filename, size, type}
+    
+    %% Etapa 3: Ler e parsear arquivo
+    FS->>S: conter conteúdo do arquivo
+    S->>Z: validar estrutura com Zod
+    
+    %% Etapa 4: Validação Zod por linha
+    Z->>S: { valid: true/false, errors: [...] } por linha
+    S->>S: agrupar: linhas_validas, linhas_invalidas, duplicatas_detectadas
+    
+    %% Etapa 5: Apresentar prévia com erros
+    S->>B: return { success: true, preview: { total_linhas, linhas_validas, linhas_invalidas, duplicatas_detectadas }, errors: [...], data_sample: [...] }
+    B->>U: exibir tela de preview com erros em destaque
+    
+    %% Etapa 6: Usuário confirma ou corrige
+    alt usuário confirma
+        U->>B: clicar em "Confirmar Importação"
+        B->>S: POST /afiliados/importar/confirmar
+        S->>Z: validar linhas confirmadas novamente
+        S->>DB: INSERT INTO venda (identificador_externo, programa, data_venda, valor_bruto, comissao, status, tipo_atribuicao, rede_origem, sub_id, etc.)
+        S->>DB: INSERT INTO recebimento (programa_afiliado_id, valor_comissao, data_recebimento, metodo_pagamento, status)
+        S->>B: success: "Importação concluída. X vendas importadas, Y erros corrigidos, Z duplicatas ignoradas."
+        B->>U: tela de sucesso
+    else usuário corrige
+        U->>B: fazer alterações no preview
+        B->>S: novo upload ou ajuste de dados
+        S->>FS: novo arquivo
+        go to "Etapa 3"
+    end

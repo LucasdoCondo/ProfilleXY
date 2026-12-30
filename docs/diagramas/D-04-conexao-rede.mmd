@@ -1,0 +1,64 @@
+%% D-04 Conexão de rede social por OAuth: autorização, callback, armazenamento cifrado do token e primeira coleta
+sequenceDiagram
+    participant U as Usuário
+    participant B as Navegador
+    participant S as Servidor (Fastify)
+    participant A as Adaptador (Rede Social)
+    participant DB as Banco de Dados
+    participant K as Chave Cifragem (AES-256-GCM, fora do DB)
+    
+    %% Etapa 1: Usuário inicia conexão
+    U->>B: Clica em "Conectar [rede]"
+    B->>S: GET /redes/social/conectar?rede=youtube
+    
+    %% Etapa 2: Servidor gera PKCE e redirect
+    S->>S: gerar code_verifier e code_challenge (S256)
+    S->>S: armazenar code_verifier vinculado ao session_id
+    S->>B: Redirect para URL do provedor OAuth
+    
+    %% Etapa 3: Navegador redireciona para provedor
+    B->>A: Acesso ao OAuth do provedor (YouTube/Instagram/etc.)
+    
+    %% Etapa 4: Usuário autoriza
+    U->>A: Concede permissões solicitadas (escopos)
+    
+    %% Etapa 5: Provedor redireciona com code
+    A->>B: GET /auth/{rede}/callback?code=XXXX&state=YYYY
+    
+    %% Etapa 6: Servidor valida state e troca code por token
+    B->>S: GET /redes/social/callback?code=XXXX&state=YYYY
+    S->>S: validar state vs session storage
+    S->>S: POST /token com code, code_verifier
+    S->>A: recebe tokens (access_token, refresh_token)
+    
+    %% Etapa 7: Criptografar token em repouso (AES-256-GCM)
+    S->>K: solicitar chave externa (nunca do banco)
+    K->>S: chave de 32 bytes (256 bits)
+    S->>S: encrypt(access_token) usando AES-256-GCM
+    S->>S: gerar iv_criptografado (16 bytes) e tag
+    
+    %% Etapa 8: Salvar conta conectada no banco
+    S->>DB: INSERT INTO conta_conectada (usuario_id, rede, identificador_conta, token_criptografado, iv_criptografado, escopos, status)
+    S->>DB: UPDATE rede_social status=ativo, ultima_coleta=NULL
+    
+    %% Etapa 9: Primeira coleta de métricas (agendada depois)
+    S->>A: POST /metricas?periodo=último_mês
+    A->>S: métricas coletadas (alcance, impressões, engajamento, etc.)
+    S->>DB: INSERT INTO metrica_rede (rede_social_id, data, alcance, impressoes, ...)
+    
+    %% Etapa 10: Status final
+    S->>B: Status: conectado, ultima_sync=now
+    B->>U: Dashboard atualizado
+    
+    %% Erros
+    %% state inválido
+    alt state inválido
+        B->>S: state inválido ou expirado
+        S->>B: erro 400 + limpar tentativa
+    %% Token expirado/ínvalido
+    alt token expirado/ínvalido
+        S->>B: erro 401 + mensagem: "Token expirado. Renove a conexão."
+    %% Limite de taxa
+    alt limite de taxa
+        S->>B: erro 429 + "Limite de taxa excedido. Tente novamente em {{retry_after}}s."
+    end

@@ -1,0 +1,43 @@
+%% D-17 Pipeline de CI/CD: lint, tipos, testes, cobertura, audit, Gitleaks, CodeQL, build de imagem e release
+flowchart TD
+    %% Gatilho
+    G1[Push na Branch] -->|evento GitHub Actions| G2[Iniciar Pipeline]
+    
+    %% Etapa 1: Lint e Type Check
+    G2 -->|passou| G3[Lint (ESLint flat + plugins)]
+    G2 -->|falhou| G10[Falhar Pipeline]
+    G3 --> G4[Type Check (tsc --noEmit --checkJs)]
+    
+    %% Etapa 2: Testes
+    G4 -->|passou| G5[Rodar Testes: Vitest (unitário + integração)]
+    G4 -->|falhou| G10[Falhar Pipeline]
+    G5 -->|com cobertura| G5b[Rodar Testes: Coverage >= 80%]
+    G5b -->|passou| G6[Rodar Testes: Playwright E2E]
+    G5b -->|falhou| G10[Falhar Pipeline]
+    
+    %% Etapa 3: Mutation Testing e Propriedade
+    G6 -->|passou| G7[Mutation Testing (Stryker) >= 70%]
+    G6 -->|falhou| G10[Falhar Pipeline]
+    G7 -->|passou| G8[Testes de Propriedade (fast-check)]
+    G7 -->|falhou| G10[Falhar Pipeline]
+    
+    %% Etapa 4: Segurança
+    G8 -->|passou| G9[Security: Gitleaks, npm audit, CodeQL]
+    G8 -->|falhou| G10[Falhar Pipeline]
+    
+    %% Etapa 5: Build e Release
+    G9 -->|passou| G10[Build de Imagem Docker]
+    G9 -->|falhou| G10[Falhar Pipeline]
+    G10 -->|passou| G11[Gerar Release com tags semânticas]
+    G10 -->|falhou| G1[Falhar Pipeline]
+    G11 --> Fim[Pipeline Concluído]
+    
+    %% Estilo
+    classDef etapa fill:#e3f2fd,stroke:#1976c2,stroke-width:2px;
+    classDef falha fill:#ffebee,rgba(220,53,69,0.3),stroke:#ef5350,stroke-width:2px;
+    classDef aprovado fill:#e8f5e9,rgba(76,175,80,0.3),stroke:#388e3c,stroke-width:2px;
+    
+    class G1,G2,G10 etapa;
+    class G3,G4,G5,G6,G7,G8,G9 etapa;
+    class G10 falha;
+    class G11 resultado;

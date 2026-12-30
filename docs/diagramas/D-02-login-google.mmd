@@ -1,0 +1,62 @@
+%% D-02 Login com Google OAuth: sequência completa entre navegador, servidor, Google e banco, com validação de state, nonce e ID Token
+sequenceDiagram
+    participant U as Usuário
+    participant B as Navegador
+    participant S as Servidor (Fastify)
+    participant G as Google OAuth
+    participant DB as Banco de Dados
+    
+    %% Etapa 1: Usuário clica em login
+    U->>B: Clica em "Login com Google"
+    B->>S: GET /auth/google
+    
+    %% Etapa 2: Servidor gera PKCE e state
+    S->>S: gerar code_verifier (64 chars aleatório)
+    S->>S: gerar code_challenge (S256)
+    S->>S: gerar state (token anti-CSRF 32 bytes)
+    S->>B: Redirect para URL do Google com code_challenge, state, nonce
+    
+    %% Etapa 3: Navegador redireciona para Google
+    B->>G: Acesso a accounts.google.com/o/oauth2/v2/auth
+    
+    %% Etapa 4: Usuário autoriza
+    G->>U: Tela de consentimento
+    U->>G: Concede permissões (openid, email, profile)
+    
+    %% Etapa 5: Google redireciona com code
+    G->>B: GET /auth/google/callback?code=&state= 
+    
+    %% Etapa 6: Servidor valida state
+    B->>S: GET /auth/google/callback?code=XXXX&state=YYYY
+    S->>S: validar state vs armazenado na sessão (anti-CSRF)
+    S->>S: code exchange: POST /token com code, code_verifier, client_id, client_secret
+    
+    %% Etapa 7: Google retorna tokens
+    S->>S: recebe tokens: access_token, refresh_token, id_token
+    S->>S: validar ID Token:
+    S->>S: - Verificar assinatura (chaves públicas Google)
+    S->>S: - Verificar emissor (iss = https://accounts.google.com)
+    S->>S: - Verificar audiência (aud = client_id do app)
+    S->>S: - Verificar expiração (exp > now)
+    S->>S: - Verificar nonce (se fornecido)
+    
+    %% Etapa 8: Validado, cria sessão no servidor
+    S->>DB: INSERT INTO sessao (usuario_id, token_hash, ip_hash, user_agent_hash, expiry)
+    S->>S: criar cookie httpOnly secure sameSite=lax
+    
+    %% Etapa 9: Usuário autenticado
+    S->>B: Redirect / ou JSON {success:true}
+    B->>U: Página dashboard ou API response
+    
+    %% Erros
+    %% Erro state inválido
+    alt state mismatch
+        B->>S: state inválido
+        S->>B: erro 400 + limpar sessão tentativa
+    %% Erro ID Token inválido
+    alt ID Token inválido
+        S->>B: erro 401 + destruir tentativa de autenticação
+    %% E-mail não autorizado
+    alt email não autorizado
+        S->>B: erro informativo + não revelar se e-mail existe
+    end

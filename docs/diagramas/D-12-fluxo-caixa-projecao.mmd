@@ -1,0 +1,42 @@
+%% D-12 Fluxo de caixa e projeção de 30, 60 e 90 dias
+flowchart TD
+    %% Dados de entrada
+    N1[Lançamentos Financeiros (período)] -->|filtrar por período| N2[Lançamentos do Período]
+    
+    %% Separar entradas e saídas
+    N2 -->|tipo=receita/pagamento_recebido| N3[Entradas Realizadas]
+    N2 -->|tipo=custo/comissão/estorno| N4[Saídas Realizadas]
+    
+    %% Lançamentos previstos (não realizados ainda)
+    N2 -->|status=previsto| N6[Entradas Previstas]
+    N2 -->|status=pendente| N7[Entradas Pendentes]
+    
+    %% Projeção 30 dias
+    N3 -->|aplicar taxa de conversão histórica| N8[Projeção 30 dias - Entradas]
+    N6 -->|manter valor| N8
+    N4 -->|deduzir custos esperados| N9[Projeção 30 dias - Saídas]
+    
+    %% Projeção 60 dias (acumular 30 + próximo 30)
+    N8 -->|acumular com projeção do próximo| N10[Projeção 60 dias - Entradas]
+    N8 -->|acumular com projeção do próximo| N11[Projeção 60 dias - Saídas]
+    
+    %% Projeção 90 dias (acumular 60 + próximo 30)
+    N10 -->|acumular com mais 30 dias| N12[Projeção 90 dias - Entradas]
+    N11 -->|acumular com mais 30 dias| N13[Projeção 90 dias - Saídas]
+    
+    %% Saldo final
+    N8 --> N16[Saldo Final 30 dias]
+    N12 --> N18[Saldo Final 90 dias]
+    
+    %% Exibir no dashboard
+    N16 --> N19[Exibir no Dashboard: saldo 30d]
+    N18 --> N20[Exibir no Dashboard: saldo 90d]
+    
+    %% Estilo
+    classDef lancamento fill:#e3f2fd,stroke:#1976c2,stroke-width:2px;
+    classDef projecao fill:#f0f0f0,stroke:#757575,stroke-dasharray: 5 5;
+    classDef saida fill:#fff3e0,rgba(255,152,0,0.3),stroke:#fb8c00,stroke-width:2px;
+    
+    class N1,N2 lancamento;
+    class N8,N10,N12 projecao;
+    class N16,N18 saida;

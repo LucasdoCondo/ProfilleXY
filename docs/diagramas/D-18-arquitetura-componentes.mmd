@@ -1,0 +1,100 @@
+%% D-18 Arquitetura de componentes: frontend, API, workers, agentes, banco, integrações externas e Nginx
+graph TB
+    %% Camada de Apresentação
+    subgraph Frontend ["Frontend (JS Puro - HTML/CSS/JS)"]
+        F1[ index.html ]
+        F2[ style.css (tema claro/escuro) ]
+        F3[ app.js (rotação, filtros, gráficos Chart.js) ]
+        F4[ MSW (Mock Service Worker para testes) ]
+    end
+    
+    %% Camada de API
+    subgraph API ["API Fastify"]
+        A1[ Rotas de Autenticação (F-AUTH) ]
+        A2[ Rotas de Redes Sociais (F-REDES) ]
+        A3[ Rotas de Afiliados (F-AFILIADOS) ]
+        A4[ Rotas de Links (F-LINKS) ]
+        A5[ Rotas Financeiras (F-FINANCEIRO) ]
+        A6[ Rotas de Alertas (F-ALERTAS) ]
+        A7[ Rotas de Usuários (F-USUARIOS) ]
+        A8[ Healthcheck /healthz ]
+    end
+    
+    %% Camada de Workers/Agentes
+    subgraph Workers ["Workers/Agentes (src/agents/)"]
+        W1[ A1: Coleta Redes Sociais ]
+        W2[ A2: Tráfego Orgânico (GA4/SC) ]
+        W3[ A3: Sincronização Afiliados ]
+        W4[ A4: Importação ]
+        W5[ A5: Conciliação/Atribuição ]
+        W6[ A6: Financeiro ]
+        W7[ A7: Alertas ]
+        W8[ A8: Saúde de Links ]
+        W9[ A9: Renovação Tokens ]
+        W10[ A10: Backup ]
+        W11[ A11: Restauração Teste ]
+        W12[ A12: Retenção/LGPD ]
+        W13[ A13: Monitoramento ]
+        W14[ A14: Diagramas ]
+        W15[ A15: Rastreabilidade ]
+        W16[ A16: Dependências/Segurança ]
+        W17[ A17: Qualidade Testes ]
+        W18[ A18: Release ]
+        W19[ A19: Documentação ]
+    end
+    
+    %% Camada de Banco de Dados
+    subgraph Banco ["Banco de Dados (SQLite - Modo WAL)"]
+        DB1[ Tabelas: usuario, sessao, conta_conectada ]
+        DB2[ Tabelas: rede_social, publicacao, metrica_rede ]
+        DB3[ Tabelas: programa_afiliado, produto, link_afiliado ]
+        DB4[ Tabelas: clique, venda, lancamento_financeiro ]
+        DB5[ Tabelas: custo_recorrente, recebimento ]
+        DB6[ Tabelas: audit_log, agent_runs ]
+        DB6[ Tabela: agent_runs (status, inicio, fim, qtd_processada, erro) ]
+    end
+    
+    %% Integrações Externas
+    subgraph Integ ["Integrações Externas"]
+        I1[ Google OAuth (F-AUTH-01) ]
+        I2[ Google Analytics API (F-TRFEGO-01) ]
+        I3[ Google Search Console (F-TRFEGO-02) ]
+        I3[ Shopee API (F-INTEG-01) ]
+        I4[ Mercado Livre API (F-INTEG-02) ]
+        I5[ Amazon Advertising (F-INTEG-03) ]
+        I6[ Shein API (F-INTEG-04) ]
+        I7[ CSV/XLSX Upload ]
+    end
+    
+    %% Servidor Nginx
+    subgraph Nginx ["Nginx Reverse Proxy"]
+        N1[ Terminação TLS/SSL ]
+        N2[ Rate Limiting ]
+        N3[ Cabeçalhos de Segurança (CSP, HSTS) ]
+        N4[ Balanceamento (se houver] ]
+    end
+    
+    %% Fluxo de requisição
+    U[Usuário] -->|HTTPS| N1[Nginx]
+    N1 -->|desencriptar| A1-A8[API Fastify]
+    A1-A8 -->|query/busca| DB1-DB6[Banco SQLite]
+    A1-A8 -->|dados| Frontend[Frontend]
+    Frontend -->|API calls| A1-A8
+    W1-W19 -->|executam tarefas| DB1-DB6
+    W1-W19 -->|consultam/atualizam| I1-I7[Integrações Externas]
+    N1 -->|rate limit| W1-W19[Workers/Agentes]
+    
+    %% Estilo
+    classDef frontend fill:#e3f2fd,stroke:#1976c2,stroke-width:2px;
+    classDef api fill:#e8f5e9,rgba(76,175,80,0.3),stroke:#388e3c,stroke-width:2px;
+    classDef workers fill:#e8f5e9,rgba(76,175,80,0.3),stroke:#388e3c,stroke-width:2px;
+    classDef banco fill:#f3e5f5,rgba(156,65,147,0.3),stroke:#9c27b0,stroke-width:2px;
+    classDef integ fill:#fff3e0,rgba(255,152,0,0.3),stroke:#fb8c00,stroke-width:2px;
+    classDef nginx fill:#ffe0e0,rgba(229,57,53,0.3),stroke:#e53935,stroke-width:2px;
+    
+    class Frontend frontend;
+    class API api;
+    class Workers workers;
+    class Banco banco;
+    class Integ integ;
+    class Nginx nginx;

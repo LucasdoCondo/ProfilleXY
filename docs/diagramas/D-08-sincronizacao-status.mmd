@@ -1,0 +1,47 @@
+%% D-08 Sincronização de status de venda e estornos (A3)
+sequenceDiagram
+    participant S as Agente A3 (Sincronização)
+    participant Srv as Servidor (Fastify)
+    participant DB as Banco de Dados
+    participant Prov as Provedor de Afiliado (Shopee/Mercado Livre/Amazon/Shein)
+    
+    %% Loop principal do agente
+    S->>S: trigger a cada 4 horas (ou ao finalizar importação)
+    
+    %% Consultar vendas pendentes do provedor
+    S->>Prov: GET /vendas?status=previsto&até=data_limite
+    Prov->>S: lista de vendas com status=previsto
+    
+    %% Verificar cada venda
+    note over S,Prov: Para cada venda na lista
+    
+    %% Verificar status no provedor
+    S->>Prov: GET /vendas/{id} detalhes
+    Prov->>S: status atual no provedor (confirmado, pago, cancelado)
+    
+    %% Atualizar no banco
+    S->>DB: UPDATE venda SET status=atualizado, data_conciliacao=now, tipo_atribuicao=confirmada/estimada
+    DB->>S: confirma atualização
+    
+    %% Tratar vendas canceladas/devolvidas
+    alt venda cancelada/no provedor
+        S->>DB: UPDATE recebimento SET status='cancelado'
+        S->>S: gerar estorno automático no ledger financeiro
+    else venda confirmada no provedor
+        S->>DB: UPDATE venda SET status='confirmado', data_conciliacao=now
+        S->>S: se status_antigo='pago', manter. se status_antigo='previsto', atualizar para 'confirmado'
+    end
+    
+    %% Log e retorno
+    S->>S: registrar execução: qtd_processadas, qtd_atualizadas, qtd_canceladas, erros
+    S->>B: status: "Sincronização concluída: X vendas processadas, Y canceladas, Z estornadas"
+    
+    %% Erros
+    %% Provedor indisponível
+    alt provedor indisponível
+        S->>S: registrar erro, trigger alerta A7 (falha de coleta)
+        S->>B: aviso: "Provedor indisponível. Próximo attempt em 4h."
+    %% Erro de banco
+    alt erro de banco
+        S->>S: registrar erro, trigger alerta A7
+    end

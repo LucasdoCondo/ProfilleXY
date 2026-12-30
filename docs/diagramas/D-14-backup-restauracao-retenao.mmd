@@ -1,0 +1,46 @@
+%% D-14 Backup, restauração de teste e retenção (A10, A11, A12)
+flowchart TD
+    %% Nó: Backup Diário
+    N1[Agente A10: Backup Diário] -->|trigger diário às 02:00| N2[Executar VACUUM INTO]
+    N2 --> N3[Gerar Arquivo Backup (.sqlite.bak)]
+    N3 --> N4[Criptografar Arquivo (AES-256-GCM)]
+    N4 --> N5[Armazenar em: S3/MinIO/local com retenção]
+    N5 -->|retenção 30 dias| N6[Manter backup atual + últimos 29]
+    N5 -->|retenção 90 dias| N7[Manter cópia de segurança off-site]
+    N6 --> N8[Registrar hash do arquivo em tabela agent_runs]
+    N7 --> N8
+    
+    %% Nó: Restauração de Teste (Agente A11)
+    N9[Agente A11: Restauração de Teste (semanal)] -->|trigger semanal (domingo 03:00)| N10[Restaurar backup mais recente em banco temporário]
+    N10 --> N11[Validar contagens: vendas, cliques, receitas, usuários]
+    N11 --> N12[Verificar integridade: chaves estrangeiras, páginas não corrompidas]
+    N12 --> N13[Comparar: total de vendas antes/after]
+    N13 -->|válido| N14[Excluir banco temporário]
+    N13 -->|inválido| N15[Gerar alerta: "Falha na restauração de teste - investigar"]
+    N14 --> Fim1[Restauração bem-sucedida]
+    N15 --> N16[Registrar falha em agent_runs]
+    N16 --> Fim2[Restauração falha]
+    
+    %% Nó: Retenção e LGPD (Agente A12)
+    N17[Agente A12: Retenção e LGPD] -->|trigger diário| N19[Verificar política de retenção]
+    N19 -->|exceder retenção| N20[Excluir cliques/ logs antigos (>30 dias)]
+    N20 --> N21[Anonimizar dados pessoais antes de excluir]
+    N21 --> N22[Registrar ação de retenção em agent_runs]
+    N22 -->|solicitação titular| N23[Processar solicitação de exportação de dados]
+    N23 --> N24[Fornecer dados em CSV/JSON estruturado]
+    N24 -->|solicitação de exclusão| N25[Excluir dados do titular (exceto obrigatório por lei)]
+    N25 --> N26[Registrar exclusão em auditoria LGPD]
+    N26 --> Fim3
+    
+    %% Fluxos de solicitação titular
+    note over N23,N24: Exportação de dados do titular
+    note over N25,N26: Exclusão de dados do titular
+    
+    %% Estilo
+    classDef agente fill:#e3f2fd,stroke:#1976c2,stroke-width:2px;
+    classDef processo fill:#f3e5f5,stroke:#7b1fa2,stroke-width:2px;
+    classDef resultado fill:#e0f2f1,rgba(0,150,136,0.3),stroke:#009688,stroke-width:2px;
+    
+    class N1,N9,N17 agente;
+    class N2,N10,N19 processo;
+    class N14,N24,N26 resultado;
