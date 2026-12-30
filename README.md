@@ -220,4 +220,4 @@ MIT
 
 ## 📧 Contato
 
-- GitHub: [@seu-usuario](https://github.com/seu-usuario)
+- GitHub: [@Lucas do Condo](https://github.com/LucasdoCondo)
